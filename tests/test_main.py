@@ -28,3 +28,10 @@ def test_database_down_is_a_503(monkeypatch):
     assert client.get("/").status_code == 503
     assert client.get("/readyz").status_code == 503
     assert client.get("/healthz").status_code == 200   # restarting us would not fix the database
+
+
+def test_orders_down_is_a_502(monkeypatch):
+    def down(*_, **__):
+        raise TimeoutError
+    monkeypatch.setattr(main.urllib.request, "urlopen", down)
+    assert client.get("/orders").status_code == 502

@@ -1,6 +1,8 @@
 """invoices: an HTTP API. Replace the example route with your own."""
+import json
 import logging
 import os
+import urllib.request
 
 import psycopg
 from fastapi import HTTPException
@@ -33,3 +35,14 @@ def home():
         log_event("database unavailable", logging.ERROR, error=type(exc).__name__)
         raise HTTPException(503, "database unavailable") from exc
     return {"service": SERVICE, "visits": total}
+
+
+@app.get("/orders")
+def orders():
+    """Asks the orders service, inside the cluster."""
+    try:
+        with urllib.request.urlopen("http://orders.svc-orders:8000/", timeout=3) as answer:
+            return {"service": SERVICE, "orders": json.load(answer)}
+    except OSError as exc:
+        log_event("orders unavailable", logging.ERROR, error=type(exc).__name__)
+        raise HTTPException(502, "orders unavailable") from exc
